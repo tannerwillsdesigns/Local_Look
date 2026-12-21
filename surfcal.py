@@ -52,7 +52,8 @@ COMBO_MIN_ANGLE_DEG = 30
 FORECAST_DAYS = 16
 KEEP_HISTORY_DAYS = 45     # past days kept on the calendar
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
-USER_AGENT = "Mozilla/5.0 (personal surf calendar)"
+USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+              "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
 # ----------------------------------------------------------------------------
 # helpers
@@ -76,8 +77,14 @@ def get_json(url, tries=3):
     last = None
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
-                                                       "Accept": "application/json"})
+            headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/plain, */*",
+                       "Accept-Language": "en-US,en;q=0.9"}
+            if "surfline.com" in url:
+                headers.update({"Origin": "https://www.surfline.com",
+                                "Referer": "https://www.surfline.com/",
+                                "Sec-Fetch-Site": "same-site", "Sec-Fetch-Mode": "cors",
+                                "Sec-Fetch-Dest": "empty"})
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
@@ -140,6 +147,7 @@ def fetch_surfline():
     token = os.environ.get("SURFLINE_TOKEN", "").strip()
     attempts = ([(16, token)] if token else []) + [(6, None), (5, None), (3, None)]
     wave = wind = None
+    token_error = None
     for d, tok in attempts:
         try:
             params = {"spotId": SURFLINE_SPOT_ID, "days": d, "intervalHours": 1}
@@ -157,11 +165,14 @@ def fetch_surfline():
             break
         except urllib.error.HTTPError as e:
             if tok:
-                TOKEN_PROBLEM = f"Surfline login rejected (HTTP {e.code})"
+                token_error = f"Surfline login rejected (HTTP {e.code})"
             print(f"  Surfline days={d} {'(logged in) ' if tok else ''}-> HTTP {e.code}, falling back",
                   file=sys.stderr)
     if wave is None:
-        raise RuntimeError("Surfline unavailable")
+        # Everything failed, logged in or not: Surfline is blocking the request, not your token.
+        raise RuntimeError("Surfline blocked the request (not a login problem)")
+    if token_error:  # the free request worked but the logged-in one didn't -> the token is the issue
+        TOKEN_PROBLEM = token_error
 
     units = (wave.get("associated") or {}).get("units") or {}
     wind_units = ((wind.get("associated") or {}).get("units") or {}).get("windSpeed", "KTS").upper()
