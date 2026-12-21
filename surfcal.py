@@ -31,10 +31,10 @@ from zoneinfo import ZoneInfo
 # ----------------------------------------------------------------------------
 # SETTINGS - tweak these to taste
 # ----------------------------------------------------------------------------
-SPOT_NAME = "HB Pier"
-SURFLINE_SPOT_ID = "5842041f4e65fad6a77088ed"  # Huntington Beach Pier Southside
-SURFLINE_URL = f"https://www.surfline.com/surf-report/hb-pier-southside/{SURFLINE_SPOT_ID}"
-LAT, LON = 33.652, -118.003  # just off the pier, for Open-Meteo
+SPOT_NAME = "HB Pier North"
+SURFLINE_SPOT_ID = "5842041f4e65fad6a7708827"  # Huntington Beach Pier Northside
+SURFLINE_URL = f"https://www.surfline.com/surf-report/huntington-beach-pier-northside/{SURFLINE_SPOT_ID}"
+LAT, LON = 33.656, -118.006  # just off the pier, for Open-Meteo
 TZ = ZoneInfo("America/Los_Angeles")
 
 MIN_GOOD_FT = 4.0          # "4 to 5 with good wind is pretty good"
@@ -73,8 +73,9 @@ def angle_diff(a, b):
     return min(d, 360 - d)
 
 
-def get_json(url, tries=3):
+def get_json(url, tries=3, headers=None):
     last = None
+    extra_headers = headers
     for i in range(tries):
         try:
             headers = {"User-Agent": USER_AGENT, "Accept": "application/json, text/plain, */*",
@@ -84,6 +85,8 @@ def get_json(url, tries=3):
                                 "Referer": "https://www.surfline.com/",
                                 "Sec-Fetch-Site": "same-site", "Sec-Fetch-Mode": "cors",
                                 "Sec-Fetch-Dest": "empty"})
+            if extra_headers:
+                headers.update(extra_headers)
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.loads(r.read().decode("utf-8"))
@@ -140,27 +143,52 @@ def wind_label(speed_mph, direction_deg, direction_type=None):
 TOKEN_PROBLEM = None  # set if your Surfline login token stops working
 
 
+def _series(payload, *keys):
+    """Pull the list of timestamped items out of a Surfline response, whatever it's called."""
+    data = (payload or {}).get("data") or {}
+    for k in keys:
+        if isinstance(data.get(k), list):
+            return data[k]
+    for v in data.values():  # fall back to the first list of timestamped dicts
+        if isinstance(v, list) and v and isinstance(v[0], dict) and "timestamp" in v[0]:
+            return v
+    return []
+
+
+def _units(payload):
+    return ((payload or {}).get("associated") or {}).get("units") or {}
+
+
 def fetch_surfline():
-    """With a SURFLINE_TOKEN (your Premium login) asks for 16 days; without it, the free 6."""
+    """With a SURFLINE_TOKEN (your Premium login) asks for 16 days; without it, fewer."""
     global TOKEN_PROBLEM
     base = "https://services.surfline.com/kbyg/spots/forecasts"
     token = os.environ.get("SURFLINE_TOKEN", "").strip()
     attempts = ([(16, token)] if token else []) + [(6, None), (5, None), (3, None)]
-    wave = wind = None
+    unit_params = {"units[waveHeight]": "FT", "units[swellHeight]": "FT", "units[windSpeed]": "MPH"}
+
+    surf = swells = wind = None
     token_error = None
     for d, tok in attempts:
         try:
-            params = {"spotId": SURFLINE_SPOT_ID, "days": d, "intervalHours": 1}
+            params = {"cacheEnabled": "true", "days": d, "intervalHours": 1,
+                      "spotId": SURFLINE_SPOT_ID, **unit_params}
             if tok:
                 params["accessToken"] = tok
             q = urllib.parse.urlencode(params)
-            wave = get_json(f"{base}/wave?{q}")
-            wind = get_json(f"{base}/wind?{q}")
+            extra = {"x-auth-accesstoken": tok} if tok else None
+            surf = get_json(f"{base}/surf?{q}", headers=extra)
+            wind = get_json(f"{base}/wind?{q}", headers=extra)
+            try:
+                swells = get_json(f"{base}/swells?{q}", headers=extra)
+            except Exception as e:  # swells are nice-to-have (combo detection)
+                print(f"  Surfline swells unavailable ({e})", file=sys.stderr)
+                swells = None
             if tok:
                 got = len({datetime.fromtimestamp(w["timestamp"], timezone.utc).astimezone(TZ).date()
-                           for w in wave["data"]["wave"]})
+                           for w in _series(surf, "surf", "wave")})
                 if got <= 6:
-                    TOKEN_PROBLEM = "Surfline login didn't unlock the long-range forecast"
+                    token_error = "Surfline login didn't unlock the long-range forecast"
                 print(f"  Surfline with your login: {got} days")
             break
         except urllib.error.HTTPError as e:
@@ -168,40 +196,48 @@ def fetch_surfline():
                 token_error = f"Surfline login rejected (HTTP {e.code})"
             print(f"  Surfline days={d} {'(logged in) ' if tok else ''}-> HTTP {e.code}, falling back",
                   file=sys.stderr)
-    if wave is None:
-        # Everything failed, logged in or not: Surfline is blocking the request, not your token.
-        raise RuntimeError("Surfline blocked the request (not a login problem)")
-    if token_error:  # the free request worked but the logged-in one didn't -> the token is the issue
+            surf = wind = None
+    if surf is None:
+        raise RuntimeError("Surfline refused every request (not a login problem)")
+    if token_error:
         TOKEN_PROBLEM = token_error
 
-    units = (wave.get("associated") or {}).get("units") or {}
-    wind_units = ((wind.get("associated") or {}).get("units") or {}).get("windSpeed", "KTS").upper()
-    to_ft = 3.28084 if units.get("waveHeight", "FT").upper() == "M" else 1.0
-    swell_to_ft = 3.28084 if units.get("swellHeight", units.get("waveHeight", "FT")).upper() == "M" else 1.0
-    to_mph = {"KTS": 1.15078, "KPH": 0.621371, "MPH": 1.0, "MS": 2.23694}.get(wind_units, 1.15078)
-
-    days_out = {}
+    def ft(u):
+        return 3.28084 if str(u).upper() == "M" else 1.0
+    surf_ft = ft(_units(surf).get("waveHeight", _units(surf).get("surfHeight", "FT")))
+    swell_ft = ft(_units(swells).get("swellHeight", "FT")) if swells else 1.0
+    to_mph = {"KTS": 1.15078, "KPH": 0.621371, "MPH": 1.0, "MS": 2.23694}.get(
+        str(_units(wind).get("windSpeed", "MPH")).upper(), 1.0)
 
     def local_dt(item):
         return datetime.fromtimestamp(item["timestamp"], timezone.utc).astimezone(TZ)
 
-    for w in wave["data"]["wave"]:
-        dt = local_dt(w)
+    # swells by timestamp (separate endpoint now; older responses had them inside each surf item)
+    swells_at = {}
+    for it in _series(swells, "swells"):
+        lst = it.get("swells") if isinstance(it.get("swells"), list) else []
+        swells_at[it["timestamp"]] = [((s.get("height") or 0) * swell_ft, s.get("period"), s.get("direction"))
+                                      for s in lst if (s.get("height") or 0) > 0]
+
+    days_out = {}
+    for it in _series(surf, "surf", "wave"):
+        dt = local_dt(it)
         if not in_window(dt):
             continue
+        s = it.get("surf") if isinstance(it.get("surf"), dict) else it
         day = days_out.setdefault(dt.date(), {"surf_min": 0, "surf_max": 0, "swells": [],
                                              "winds": [], "human": "", "source": "surfline"})
-        s = w.get("surf") or {}
-        smax = (s.get("max") or 0) * to_ft
+        smax = (s.get("max") or 0) * surf_ft
         if smax >= day["surf_max"]:
             day["surf_max"] = smax
-            day["surf_min"] = (s.get("min") or 0) * to_ft
+            day["surf_min"] = (s.get("min") or 0) * surf_ft
             day["plus"] = bool(s.get("plus"))
             day["human"] = s.get("humanRelation") or ""
-            day["swells"] = [((sw.get("height") or 0) * swell_to_ft, sw.get("period"), sw.get("direction"))
-                             for sw in (w.get("swells") or []) if (sw.get("height") or 0) > 0]
+            inline = [((x.get("height") or 0) * swell_ft, x.get("period"), x.get("direction"))
+                      for x in (it.get("swells") or []) if (x.get("height") or 0) > 0]
+            day["swells"] = swells_at.get(it["timestamp"]) or inline
 
-    for w in wind["data"]["wind"]:
+    for w in _series(wind, "wind"):
         dt = local_dt(w)
         if not in_window(dt) or dt.date() not in days_out:
             continue
