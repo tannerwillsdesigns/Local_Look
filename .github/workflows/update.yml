@@ -2,28 +2,39 @@ name: Update surf calendar
 
 on:
   schedule:
-    - cron: "17 */3 * * *"   # every 3 hours
-  workflow_dispatch:          # lets you hit "Run workflow" by hand
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: surf-calendar
+  cancel-in-progress: false
 
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Build calendar
         env:
-          SURFLINE_TOKEN: ${{ secrets.SURFLINE_TOKEN }}   # optional: your Premium login token
+          SURFLINE_TOKEN: ${{ secrets.SURFLINE_TOKEN }}
         run: python3 surfcal.py
       - name: Publish if changed
         run: |
           git config user.name "surf-bot"
           git config user.email "surf-bot@users.noreply.github.com"
           git add docs/
-          git diff --cached --quiet || git commit -m "Surf forecast update"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Surf forecast update"
+          for i in 1 2 3; do
+            git pull --rebase -X theirs origin main && git push && exit 0
+            sleep 5
+          done
+          exit 1
