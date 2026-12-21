@@ -9,15 +9,15 @@ REFRESH-INTERVAL;VALUE=DURATION:PT3H
 X-PUBLISHED-TTL:PT3H
 BEGIN:VEVENT
 UID:surf-hb-20261227@surfcal
-DTSTAMP:20261221T042219Z
-LAST-MODIFIED:20261221T042219Z
+DTSTAMP:20261221T043243Z
+LAST-MODIFIED:20261221T043243Z
 DTSTART;VALUE=DATE:20261227
 DTEND;VALUE=DATE:20261228
 SUMMARY:🟢 ~3–4ft Good · clean 5am–noon
 DESCRIPTION:HB Pier · Sun Dec 27\nSurf (5–11am): ~3–4ft\nSwells: 4.0ft
   10.6s W\, 0.5ft 10.15s S\nEarly wind: offshore 4mph\nCombo swell: no\nSou
  rce: Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\
- , 8:22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4
+ , 8:32pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4
  e65fad6a77088ed
 URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
  a77088ed
@@ -25,14 +25,14 @@ TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:surf-hb-20261228@surfcal
-DTSTAMP:20261221T042219Z
-LAST-MODIFIED:20261221T042219Z
+DTSTAMP:20261221T043243Z
+LAST-MODIFIED:20261221T043243Z
 DTSTART;VALUE=DATE:20261228
 DTEND;VALUE=DATE:20261229
 SUMMARY:🟢 ~4–5ft Good · clean 5am–10am
 DESCRIPTION:HB Pier · Mon Dec 28\nSurf (5–11am): ~4–5ft\nSwells: 4.7ft
   11.0s W\, 0.4ft 12.4s S\nEarly wind: e 5mph\nCombo swell: no\nSource: Ope
- n-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8:22pm
+ n-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8:32pm
  \nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6a
  77088ed
 URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
