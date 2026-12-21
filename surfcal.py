@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""
+Surf Calendar - builds a subscribable .ics feed of daily surf notes for Huntington Beach.
+
+  🟠 BEST   4ft+ with good wind AND a combo swell
+  🟢 GOOD   4ft+ with good wind (offshore or light/glassy in the morning)
+  ⚪ other  everything else
+
+Days 1-6 come from Surfline (spot forecast, the same numbers you see in the app).
+Days 7-16 are a rougher "outlook" from Open-Meteo (open-ocean swell model), marked with "~".
+
+Standard library only. Run:  python3 surfcal.py
+Outputs to ./docs/ (served by GitHub Pages):
+  surf.ics        all days, emoji-coded (subscribe to this one)
+  surf-best.ics   only 🟠 days   } optional: subscribe to these three instead
+  surf-good.ics   only 🟢 days   } and give each its own calendar color
+  surf-other.ics  only ⚪ days   } (orange / green / gray) like the whiteboard
+  history.json    keeps past days so the month stays filled in
+"""
+
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+# ----------------------------------------------------------------------------
+# SETTINGS - tweak these to taste
+# ----------------------------------------------------------------------------
+SPOT_NAME = "HB Pier"
+SURFLINE_SPOT_ID = "5842041f4e65fad6a77088ed"  # Huntington Beach Pier Southside
+SURFLINE_URL = f"https://www.surfline.com/surf-report/hb-pier-southside/{SURFLINE_SPOT_ID}"
+LAT, LON = 33.652, -118.003  # just off the pier, for Open-Meteo
+TZ = ZoneInfo("America/Los_Angeles")
+
+MIN_GOOD_FT = 4.0          # "4 to 5 with good wind is pretty good"
+WINDOW_START_HOUR = 5      # the part of the day that matters (dawn patrol)
+WINDOW_END_HOUR = 11       # through 11am
+LIGHT_WIND_MPH = 6.0       # at or under this counts as good wind whatever the direction
+OFFSHORE_FROM_DEG = 35.0   # HB faces SSW, so offshore wind blows FROM the NE
+OFFSHORE_TOLERANCE = 50.0  # degrees either side of OFFSHORE_FROM_DEG
+
+# What counts as a combo swell: two real swells from clearly different directions
+COMBO_MIN_HEIGHT_FT = 1.5
+COMBO_MIN_PERIOD_S = 10
+COMBO_MIN_ANGLE_DEG = 30
+
+FORECAST_DAYS = 16
+KEEP_HISTORY_DAYS = 45     # past days kept on the calendar
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs")
+USER_AGENT = "Mozilla/5.0 (personal surf calendar)"
+
+# ----------------------------------------------------------------------------
+# helpers
+# ----------------------------------------------------------------------------
+COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+           "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+
+
+def compass(deg):
+    if deg is None:
+        return "?"
+    return COMPASS[int((deg % 360) / 22.5 + 0.5) % 16]
+
+
+def angle_diff(a, b):
+    d = abs((a - b) % 360)
+    return min(d, 360 - d)
+
+
+def get_json(url, tries=3):
+    last = None
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT,
+                                                       "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if 400 <= e.code < 500 and e.code != 429:
+                raise
+            last = e
+        except Exception as e:  # network hiccup
+            last = e
+        time.sleep(2 * (i + 1))
+    raise last
+
+
+def in_window(dt_local):
+    return WINDOW_START_HOUR <= dt_local.hour <= WINDOW_END_HOUR
+
+
+def is_combo(swells):
+    """swells: list of (height_ft, period_s, direction_deg). True if 2+ solid swells from different angles."""
+    solid = [s for s in swells
+             if s[0] is not None and s[1] is not None and s[2] is not None
+             and s[0] >= COMBO_MIN_HEIGHT_FT and s[1] >= COMBO_MIN_PERIOD_S]
+    for i in range(len(solid)):
+        for j in range(i + 1, len(solid)):
+            if angle_diff(solid[i][2], solid[j][2]) >= COMBO_MIN_ANGLE_DEG:
+                return True, (solid[i], solid[j])
+    return False, None
+
+
+def wind_is_good(speed_mph, direction_deg, direction_type=None):
+    if speed_mph is not None and speed_mph <= LIGHT_WIND_MPH:
+        return True
+    if direction_type:
+        return direction_type.lower().startswith("offshore")
+    if direction_deg is not None:
+        return angle_diff(direction_deg, OFFSHORE_FROM_DEG) <= OFFSHORE_TOLERANCE
+    return False
+
+
+def wind_label(speed_mph, direction_deg, direction_type=None):
+    if speed_mph is None:
+        return "wind ?"
+    if speed_mph <= 3:
+        return "glassy"
+    kind = direction_type or ("offshore" if direction_deg is not None and
+                              angle_diff(direction_deg, OFFSHORE_FROM_DEG) <= OFFSHORE_TOLERANCE
+                              else compass(direction_deg))
+    return f"{kind.lower()} {round(speed_mph)}mph"
+
+
+# ----------------------------------------------------------------------------
+# Surfline (days 1-6)
+# ----------------------------------------------------------------------------
+TOKEN_PROBLEM = None  # set if your Surfline login token stops working
+
+
+def fetch_surfline():
+    """With a SURFLINE_TOKEN (your Premium login) asks for 16 days; without it, the free 6."""
+    global TOKEN_PROBLEM
+    base = "https://services.surfline.com/kbyg/spots/forecasts"
+    token = os.environ.get("SURFLINE_TOKEN", "").strip()
+    attempts = ([(16, token)] if token else []) + [(6, None), (5, None), (3, None)]
+    wave = wind = None
+    for d, tok in attempts:
+        try:
+            params = {"spotId": SURFLINE_SPOT_ID, "days": d, "intervalHours": 1}
+            if tok:
+                params["accessToken"] = tok
+            q = urllib.parse.urlencode(params)
+            wave = get_json(f"{base}/wave?{q}")
+            wind = get_json(f"{base}/wind?{q}")
+            if tok:
+                got = len({datetime.fromtimestamp(w["timestamp"], timezone.utc).astimezone(TZ).date()
+                           for w in wave["data"]["wave"]})
+                if got <= 6:
+                    TOKEN_PROBLEM = "Surfline login didn't unlock the long-range forecast"
+                print(f"  Surfline with your login: {got} days")
+            break
+        except urllib.error.HTTPError as e:
+            if tok:
+                TOKEN_PROBLEM = f"Surfline login rejected (HTTP {e.code})"
+            print(f"  Surfline days={d} {'(logged in) ' if tok else ''}-> HTTP {e.code}, falling back",
+                  file=sys.stderr)
+    if wave is None:
+        raise RuntimeError("Surfline unavailable")
+
+    units = (wave.get("associated") or {}).get("units") or {}
+    wind_units = ((wind.get("associated") or {}).get("units") or {}).get("windSpeed", "KTS").upper()
+    to_ft = 3.28084 if units.get("waveHeight", "FT").upper() == "M" else 1.0
+    swell_to_ft = 3.28084 if units.get("swellHeight", units.get("waveHeight", "FT")).upper() == "M" else 1.0
+    to_mph = {"KTS": 1.15078, "KPH": 0.621371, "MPH": 1.0, "MS": 2.23694}.get(wind_units, 1.15078)
+
+    days_out = {}
+
+    def local_dt(item):
+        return datetime.fromtimestamp(item["timestamp"], timezone.utc).astimezone(TZ)
+
+    for w in wave["data"]["wave"]:
+        dt = local_dt(w)
+        if not in_window(dt):
+            continue
+        day = days_out.setdefault(dt.date(), {"surf_min": 0, "surf_max": 0, "swells": [],
+                                             "winds": [], "human": "", "source": "surfline"})
+        s = w.get("surf") or {}
+        smax = (s.get("max") or 0) * to_ft
+        if smax >= day["surf_max"]:
+            day["surf_max"] = smax
+            day["surf_min"] = (s.get("min") or 0) * to_ft
+            day["plus"] = bool(s.get("plus"))
+            day["human"] = s.get("humanRelation") or ""
+            day["swells"] = [((sw.get("height") or 0) * swell_to_ft, sw.get("period"), sw.get("direction"))
+                             for sw in (w.get("swells") or []) if (sw.get("height") or 0) > 0]
+
+    for w in wind["data"]["wind"]:
+        dt = local_dt(w)
+        if not in_window(dt) or dt.date() not in days_out:
+            continue
+        speed = w.get("speed")
+        days_out[dt.date()]["winds"].append({
+            "hour": dt.hour,
+            "mph": speed * to_mph if speed is not None else None,
+            "deg": w.get("direction"),
+            "type": w.get("directionType"),
+        })
+    return days_out
+
+
+# ----------------------------------------------------------------------------
+# Open-Meteo (days 7-16 outlook, and backup if Surfline is down)
+# ----------------------------------------------------------------------------
+def fetch_open_meteo():
+    common = {"latitude": LAT, "longitude": LON, "timezone": "America/Los_Angeles",
+              "forecast_days": FORECAST_DAYS}
+    full_vars = ["swell_wave_height", "swell_wave_period", "swell_wave_direction",
+                 "secondary_swell_wave_height", "secondary_swell_wave_period",
+                 "secondary_swell_wave_direction", "wave_height"]
+    basic_vars = full_vars[:3] + ["wave_height"]
+    marine = None
+    for vars_ in (full_vars, basic_vars):
+        try:
+            q = urllib.parse.urlencode({**common, "hourly": ",".join(vars_), "length_unit": "imperial"})
+            marine = get_json(f"https://marine-api.open-meteo.com/v1/marine?{q}")
+            break
+        except urllib.error.HTTPError as e:
+            print(f"  Open-Meteo marine HTTP {e.code}, trying fewer fields", file=sys.stderr)
+    if marine is None:
+        raise RuntimeError("Open-Meteo marine unavailable")
+
+    q = urllib.parse.urlencode({**common, "hourly": "wind_speed_10m,wind_direction_10m",
+                                "wind_speed_unit": "mph"})
+    wx = get_json(f"https://api.open-meteo.com/v1/forecast?{q}")
+
+    mh, wh = marine["hourly"], wx["hourly"]
+    wind_by_time = {t: (s, d) for t, s, d in zip(wh["time"], wh["wind_speed_10m"], wh["wind_direction_10m"])}
+
+    days_out = {}
+    for i, t in enumerate(mh["time"]):
+        dt = datetime.fromisoformat(t)
+        if not in_window(dt):
+            continue
+        h = mh.get("swell_wave_height", [None])[i]
+        p = mh.get("swell_wave_period", [None])[i]
+        d = mh.get("swell_wave_direction", [None])[i]
+        if h is None:
+            continue
+        swells = [(h, p, d)]
+        if "secondary_swell_wave_height" in mh:
+            h2 = mh["secondary_swell_wave_height"][i]
+            if h2:
+                swells.append((h2, mh["secondary_swell_wave_period"][i], mh["secondary_swell_wave_direction"][i]))
+        # Rough open-ocean -> breaking height at HB: longer period swells show bigger on the sand.
+        est = max((sh * min(max((sp or 8) / 10.0, 0.7), 1.6) for sh, sp, _ in swells if sh), default=0)
+        day = days_out.setdefault(dt.date(), {"surf_min": 0, "surf_max": 0, "swells": [], "winds": [],
+                                             "human": "", "source": "open-meteo"})
+        if est >= day["surf_max"]:
+            day["surf_max"] = est
+            day["surf_min"] = max(est - 1, 0)
+            day["swells"] = swells
+        ws, wd = wind_by_time.get(t, (None, None))
+        day["winds"].append({"hour": dt.hour, "mph": ws, "deg": wd, "type": None})
+    return days_out
+
+
+# ----------------------------------------------------------------------------
+# rate + write
+# ----------------------------------------------------------------------------
+def fmt_range(lo, hi, approx=False, plus=False):
+    lo, hi = int(round(lo)), int(round(hi))
+    if hi <= 0:
+        return "flat"
+    s = f"{hi}ft" if lo >= hi or lo <= 0 and hi <= 1 else f"{lo}–{hi}ft"
+    if plus:
+        s += "+"
+    return ("~" + s) if approx else s
+
+
+def rate_day(d, day):
+    approx = day["source"] != "surfline"
+    good_hours = [w for w in day["winds"] if wind_is_good(w["mph"], w["deg"], w["type"])]
+    good_wind = len(good_hours) >= 2  # at least a couple of clean hours in the window
+    combo, pair = is_combo(day["swells"])
+    big_enough = day["surf_max"] >= MIN_GOOD_FT
+
+    if big_enough and good_wind and combo:
+        tier, emoji, word = "best", "🟠", "Best"
+    elif big_enough and good_wind:
+        tier, emoji, word = "good", "🟢", "Good"
+    else:
+        tier, emoji, word = "other", "⚪", ("Poor" if day["surf_max"] >= MIN_GOOD_FT else "")
+
+    size = fmt_range(day["surf_min"], day["surf_max"], approx, day.get("plus", False))
+    clean = ""
+    if good_hours:
+        clean = " · " + _hours(min(w['hour'] for w in good_hours), max(w['hour'] for w in good_hours) + 1)
+    title = f"{emoji} {size} {word}".strip() + (" · combo" if combo else "") + (clean if tier != "other" else "")
+    title = " ".join(title.split())
+
+    # details for the event notes
+    am = [w for w in day["winds"] if w["hour"] <= 8] or day["winds"]
+    lines = [
+        f"{SPOT_NAME} · {d.strftime('%a %b %-d')}",
+        f"Surf (5–11am): {size}" + (f" – {day['human']}" if day.get("human") else ""),
+        "Swells: " + ", ".join(f"{s[0]:.1f}ft {s[1] or '?'}s {compass(s[2])}" for s in
+                               sorted(day["swells"], key=lambda s: -(s[0] or 0))[:3]) if day["swells"] else "Swells: –",
+        "Early wind: " + (wind_label(am[0]["mph"], am[0]["deg"], am[0]["type"]) if am else "?"),
+        f"Combo swell: {'yes' if combo else 'no'}",
+        "Source: " + ("Surfline" if not approx else "Open-Meteo outlook (rough, firms up within ~6 days)"),
+        f"Updated {datetime.now(TZ).strftime('%b %-d, %-I:%M')}{datetime.now(TZ).strftime('%p').lower()}",
+        SURFLINE_URL,
+    ]
+    return {"date": d.isoformat(), "tier": tier, "title": title, "notes": "\n".join(lines)}
+
+
+def _hours(a, b):
+    def h(x):
+        if x == 12:
+            return "noon"
+        return f"{x - 12 if x > 12 else x}{'am' if x < 12 else 'pm'}"
+    return f"clean {h(a)}–{h(b)}"
+
+
+def ics_escape(s):
+    return s.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def fold(line):
+    """RFC 5545: lines over 75 octets get folded."""
+    b = line.encode("utf-8")
+    if len(b) <= 75:
+        return line
+    out, cur = [], b""
+    for ch in line:
+        c = ch.encode("utf-8")
+        if len(cur) + len(c) > (75 if not out else 74):
+            out.append(cur.decode("utf-8"))
+            cur = b""
+        cur += c
+    out.append(cur.decode("utf-8"))
+    return "\r\n ".join(out)
+
+
+def build_ics(events, name):
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//surfcal//HB//EN", "CALSCALE:GREGORIAN",
+             "METHOD:PUBLISH", f"X-WR-CALNAME:{name}", "X-WR-TIMEZONE:America/Los_Angeles",
+             "REFRESH-INTERVAL;VALUE=DURATION:PT3H", "X-PUBLISHED-TTL:PT3H"]
+    for e in events:
+        d = date.fromisoformat(e["date"])
+        lines += ["BEGIN:VEVENT",
+                  f"UID:surf-hb-{d.strftime('%Y%m%d')}{e.get('uid_suffix', '')}@surfcal",  # stable per day
+                  f"DTSTAMP:{stamp}", f"LAST-MODIFIED:{stamp}",
+                  f"DTSTART;VALUE=DATE:{d.strftime('%Y%m%d')}",
+                  f"DTEND;VALUE=DATE:{(d + timedelta(days=1)).strftime('%Y%m%d')}",
+                  f"SUMMARY:{ics_escape(e['title'])}",
+                  f"DESCRIPTION:{ics_escape(e['notes'])}",
+                  f"URL:{SURFLINE_URL}",
+                  "TRANSP:TRANSPARENT",  # don't show you as busy
+                  "END:VEVENT"]
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(fold(l) for l in lines) + "\r\n"
+
+
+def main(surfline=None, outlook=None):
+    today = datetime.now(TZ).date()
+    if surfline is None:
+        try:
+            surfline = fetch_surfline()
+            print(f"Surfline: {len(surfline)} days")
+        except Exception as e:
+            print(f"Surfline failed ({e}); using Open-Meteo for everything", file=sys.stderr)
+            surfline = {}
+    if outlook is None:
+        try:
+            outlook = fetch_open_meteo()
+            print(f"Open-Meteo: {len(outlook)} days")
+        except Exception as e:
+            print(f"Open-Meteo failed ({e})", file=sys.stderr)
+            outlook = {}
+    if not surfline and not outlook:
+        print("No forecast data at all - leaving the existing calendar untouched.", file=sys.stderr)
+        sys.exit(1)
+
+    merged = dict(outlook)
+    merged.update(surfline)  # Surfline wins wherever it has the day
+    fresh = {d.isoformat(): rate_day(d, merged[d]) for d in sorted(merged) if d >= today}
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    hist_path = os.path.join(OUT_DIR, "history.json")
+    history = {}
+    if os.path.exists(hist_path):
+        with open(hist_path) as f:
+            history = json.load(f)
+    history.update(fresh)
+    cutoff = (today - timedelta(days=KEEP_HISTORY_DAYS)).isoformat()
+    history = {k: v for k, v in sorted(history.items()) if k >= cutoff}
+    with open(hist_path, "w") as f:
+        json.dump(history, f, indent=1, ensure_ascii=False)
+
+    events = list(history.values())
+    if TOKEN_PROBLEM:
+        print(f"WARNING: {TOKEN_PROBLEM}", file=sys.stderr)
+        notice = {"date": today.isoformat(), "tier": "notice",
+                  "title": "🔑 Surfline login expired – update token",
+                  "notes": f"{TOKEN_PROBLEM}. Showing the free 6-day forecast + outlook until it's fixed.\n"
+                           "Fix: grab a fresh access_token from surfline.com and paste it into the repo's "
+                           "Settings → Secrets → Actions → SURFLINE_TOKEN. See README."}
+        events = events + [dict(notice, uid_suffix="-login")]
+    feeds = {
+        "surf.ics": (events, f"🌊 Surf · {SPOT_NAME}"),
+        "surf-best.ics": ([e for e in events if e["tier"] == "best"], "🟠 Surf · Best"),
+        "surf-good.ics": ([e for e in events if e["tier"] == "good"], "🟢 Surf · Good"),
+        "surf-other.ics": ([e for e in events if e["tier"] == "other"], "⚪ Surf · Other"),
+    }
+    for fname, (evs, cal_name) in feeds.items():
+        with open(os.path.join(OUT_DIR, fname), "w", newline="") as f:
+            f.write(build_ics(evs, cal_name))
+
+    for k in sorted(fresh):
+        print(f"  {k}  {fresh[k]['title']}")
+
+
+if __name__ == "__main__":
+    main()

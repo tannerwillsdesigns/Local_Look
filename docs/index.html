@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HB Surf Calendar</title>
+<style>
+  :root { --ink:#0d2b33; --sea:#e8f3f1; --orange:#f08a24; --green:#2f9e6b; --gray:#9aa5a8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif; background:var(--sea); color:var(--ink); }
+  main { max-width:440px; margin:0 auto; padding:40px 22px 60px; }
+  h1 { font-size:34px; letter-spacing:-0.02em; margin:0 0 6px; }
+  p.sub { margin:0 0 28px; opacity:.75; line-height:1.45; }
+  .key { background:#fff; border-radius:16px; padding:16px 18px; margin-bottom:26px; }
+  .key div { display:flex; gap:12px; align-items:center; padding:6px 0; font-size:15px; }
+  .dot { width:14px; height:14px; border-radius:50%; flex:none; }
+  a.btn { display:block; text-align:center; text-decoration:none; font-weight:600; font-size:17px;
+          padding:16px; border-radius:14px; margin-bottom:12px; }
+  .apple { background:var(--ink); color:#fff; }
+  .google { background:#fff; color:var(--ink); border:2px solid var(--ink); }
+  details { margin-top:26px; font-size:14px; line-height:1.5; }
+  summary { cursor:pointer; font-weight:600; }
+  code { background:#fff; padding:2px 6px; border-radius:6px; word-break:break-all; font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🌊 HB Surf Calendar</h1>
+  <p class="sub">A small note on every day with the Huntington Pier forecast. It updates itself every few hours.</p>
+
+  <div class="key">
+    <div><span class="dot" style="background:var(--orange)"></span>🟠 Best: 4ft+, good morning wind, combo swell</div>
+    <div><span class="dot" style="background:var(--green)"></span>🟢 Good: 4ft+, offshore or glassy morning</div>
+    <div><span class="dot" style="background:var(--gray)"></span>⚪ Everything else</div>
+    <div style="opacity:.7">"~" = rough outlook more than 6 days out</div>
+  </div>
+
+  <a class="btn apple" id="apple" href="#">Add to iPhone Calendar</a>
+  <a class="btn google" id="google" href="#">Add to Google Calendar</a>
+
+  <details>
+    <summary>Want the colors like the whiteboard?</summary>
+    <p>Subscribe to these three instead and set each calendar's color to orange, green and gray:</p>
+    <p><a id="best" href="#">🟠 Best days</a> · <a id="good" href="#">🟢 Good days</a> · <a id="other" href="#">⚪ Other days</a></p>
+  </details>
+  <details>
+    <summary>Manual link</summary>
+    <p><code id="raw"></code></p>
+  </details>
+</main>
+<script>
+  const base = location.href.replace(/[^/]*$/, "");      // folder this page lives in
+  const https = f => base + f;
+  const webcal = f => https(f).replace(/^https?:/, "webcal:");
+  const gcal = f => "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(webcal(f));
+  document.getElementById("apple").href = webcal("surf.ics");
+  document.getElementById("google").href = gcal("surf.ics");
+  for (const t of ["best","good","other"]) document.getElementById(t).href = webcal(`surf-${t}.ics`);
+  document.getElementById("raw").textContent = https("surf.ics");
+</script>
+</body>
+</html>
