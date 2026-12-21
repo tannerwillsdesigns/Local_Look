@@ -1,0 +1,185 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//surfcal//HB//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:🌊 Surf · HB Pier
+X-WR-TIMEZONE:America/Los_Angeles
+REFRESH-INTERVAL;VALUE=DURATION:PT3H
+X-PUBLISHED-TTL:PT3H
+BEGIN:VEVENT
+UID:surf-hb-20261220@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:🟠 ~4–5ft Best · combo · clean 5am–11am
+DESCRIPTION:HB Pier · Sun Dec 20\nSurf (5–11am): ~4–5ft\nSwells: 4.3ft
+  11.85s W\, 1.5ft 13.1s S\nEarly wind: e 5mph\nCombo swell: yes\nSource: O
+ pen-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8:22
+ pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad
+ 6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261221@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261221
+DTEND;VALUE=DATE:20261222
+SUMMARY:⚪ ~2–3ft
+DESCRIPTION:HB Pier · Mon Dec 21\nSurf (5–11am): ~2–3ft\nSwells: 3.0ft
+  10.65s W\, 1.3ft 12.35s S\nEarly wind: wnw 20mph\nCombo swell: no\nSource
+ : Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8
+ :22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65
+ fad6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261222@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261222
+DTEND;VALUE=DATE:20261223
+SUMMARY:⚪ ~4–5ft Poor
+DESCRIPTION:HB Pier · Tue Dec 22\nSurf (5–11am): ~4–5ft\nSwells: 5.4ft
+  9.2s W\, 1.0ft 10.85s S\nEarly wind: nw 15mph\nCombo swell: no\nSource: O
+ pen-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8:22
+ pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad
+ 6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261223@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261223
+DTEND;VALUE=DATE:20261224
+SUMMARY:⚪ ~1–2ft
+DESCRIPTION:HB Pier · Wed Dec 23\nSurf (5–11am): ~1–2ft\nSwells: 3.1ft
+  7.65s W\, 0.9ft 12.2s S\nEarly wind: offshore 7mph\nCombo swell: no\nSour
+ ce: Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\,
+  8:22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e
+ 65fad6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261224@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261224
+DTEND;VALUE=DATE:20261225
+SUMMARY:⚪ ~1ft
+DESCRIPTION:HB Pier · Thu Dec 24\nSurf (5–11am): ~1ft\nSwells: 1.4ft 7.2
+ s W\, 0.8ft 16.35s WNW\nEarly wind: offshore 3mph\nCombo swell: no\nSource
+ : Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8
+ :22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65
+ fad6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261225@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261225
+DTEND;VALUE=DATE:20261226
+SUMMARY:⚪ ~2–3ft
+DESCRIPTION:HB Pier · Fri Dec 25\nSurf (5–11am): ~2–3ft\nSwells: 2.2ft
+  12.1s WNW\, 0.8ft 12.45s S\nEarly wind: glassy\nCombo swell: no\nSource: 
+ Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8:2
+ 2pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fa
+ d6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261226@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261226
+DTEND;VALUE=DATE:20261227
+SUMMARY:⚪ ~3–4ft
+DESCRIPTION:HB Pier · Sat Dec 26\nSurf (5–11am): ~3–4ft\nSwells: 3.3ft
+  11.1s W\, 0.9ft 10.5s S\nEarly wind: offshore 6mph\nCombo swell: no\nSour
+ ce: Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\,
+  8:22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e
+ 65fad6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261227@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261227
+DTEND;VALUE=DATE:20261228
+SUMMARY:🟢 ~3–4ft Good · clean 5am–noon
+DESCRIPTION:HB Pier · Sun Dec 27\nSurf (5–11am): ~3–4ft\nSwells: 4.0ft
+  10.6s W\, 0.5ft 10.15s S\nEarly wind: offshore 4mph\nCombo swell: no\nSou
+ rce: Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\
+ , 8:22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4
+ e65fad6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261228@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261228
+DTEND;VALUE=DATE:20261229
+SUMMARY:🟢 ~4–5ft Good · clean 5am–10am
+DESCRIPTION:HB Pier · Mon Dec 28\nSurf (5–11am): ~4–5ft\nSwells: 4.7ft
+  11.0s W\, 0.4ft 12.4s S\nEarly wind: e 5mph\nCombo swell: no\nSource: Ope
+ n-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\, 8:22pm
+ \nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6a
+ 77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261229@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261229
+DTEND;VALUE=DATE:20261230
+SUMMARY:⚪ ~2–3ft
+DESCRIPTION:HB Pier · Tue Dec 29\nSurf (5–11am): ~2–3ft\nSwells: 2.7ft
+  11.2s W\, 2.4ft 14.45s W\nEarly wind: offshore 3mph\nCombo swell: no\nSou
+ rce: Open-Meteo outlook (rough\, firms up within ~6 days)\nUpdated Dec 20\
+ , 8:22pm\nhttps://www.surfline.com/surf-report/hb-pier-southside/5842041f4
+ e65fad6a77088ed
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+BEGIN:VEVENT
+UID:surf-hb-20261220-login@surfcal
+DTSTAMP:20261221T042219Z
+LAST-MODIFIED:20261221T042219Z
+DTSTART;VALUE=DATE:20261220
+DTEND;VALUE=DATE:20261221
+SUMMARY:🔑 Surfline login expired – update token
+DESCRIPTION:Surfline login rejected (HTTP 403). Showing the free 6-day fore
+ cast + outlook until it's fixed.\nFix: grab a fresh access_token from surf
+ line.com and paste it into the repo's Settings → Secrets → Actions →
+  SURFLINE_TOKEN. See README.
+URL:https://www.surfline.com/surf-report/hb-pier-southside/5842041f4e65fad6
+ a77088ed
+TRANSP:TRANSPARENT
+END:VEVENT
+END:VCALENDAR
