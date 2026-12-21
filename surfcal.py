@@ -4,6 +4,7 @@ Surf Calendar - builds a subscribable .ics feed of daily surf notes for Huntingt
 
   🟠 BEST   4ft+ with good wind AND a combo swell
   🟢 GOOD   4ft+ with good wind (offshore or light/glassy in the morning)
+  🔵 SIZE   4ft+ but poor wind
   ⚪ other  everything else
 
 Days 1-6 come from Surfline (spot forecast, the same numbers you see in the app).
@@ -33,6 +34,7 @@ from zoneinfo import ZoneInfo
 # ----------------------------------------------------------------------------
 SPOT_NAME = "HB Pier North"
 SURFLINE_SPOT_ID = "5842041f4e65fad6a7708827"  # Huntington Beach Pier Northside
+SURFLINE_SUBREGION_ID = "58581a836630e24c44878fd6"  # North Orange County (forecaster notes + stars)
 SURFLINE_URL = f"https://www.surfline.com/surf-report/huntington-beach-pier-northside/{SURFLINE_SPOT_ID}"
 LAT, LON = 33.656, -118.006  # just off the pier, for Open-Meteo
 TZ = ZoneInfo("America/Los_Angeles")
@@ -40,7 +42,7 @@ TZ = ZoneInfo("America/Los_Angeles")
 MIN_GOOD_FT = 4.0          # "4 to 5 with good wind is pretty good"
 WINDOW_START_HOUR = 5      # the part of the day that matters (dawn patrol)
 WINDOW_END_HOUR = 11       # through 11am
-LIGHT_WIND_MPH = 6.0       # at or under this counts as good wind whatever the direction
+LIGHT_WIND_MPH = 4.0       # at or under this counts as clean whatever the direction (near glassy)
 OFFSHORE_FROM_DEG = 35.0   # HB faces SSW, so offshore wind blows FROM the NE
 OFFSHORE_TOLERANCE = 50.0  # degrees either side of OFFSHORE_FROM_DEG
 
@@ -169,6 +171,7 @@ def fetch_surfline():
 
     surf = swells = wind = None
     token_error = None
+    used_days, used_extra = 6, None
     for d, tok in attempts:
         try:
             params = {"cacheEnabled": "true", "days": d, "intervalHours": 1,
@@ -184,6 +187,7 @@ def fetch_surfline():
             except Exception as e:  # swells are nice-to-have (combo detection)
                 print(f"  Surfline swells unavailable ({e})", file=sys.stderr)
                 swells = None
+            used_days, used_extra = d, extra
             if tok:
                 got = len({datetime.fromtimestamp(w["timestamp"], timezone.utc).astimezone(TZ).date()
                            for w in _series(surf, "surf", "wave")})
@@ -248,7 +252,84 @@ def fetch_surfline():
             "deg": w.get("direction"),
             "type": w.get("directionType"),
         })
+    add_surfline_extras(days_out, used_days, used_extra, local_dt)
     return days_out
+
+
+def _safe_get(url, headers):
+    try:
+        return get_json(url, headers=headers)
+    except Exception as e:
+        print(f"  (optional) {url.split('?')[0].rsplit('/', 1)[-1]} unavailable: {e}", file=sys.stderr)
+        return None
+
+
+def _rating_word(key):
+    return str(key or "").replace("_", " ").lower().capitalize()
+
+
+def add_surfline_extras(days_out, days, headers, local_dt):
+    """Tides, Surfline's own rating, forecaster headline and ⭐ Day-to-watch. All optional."""
+    base = "https://services.surfline.com/kbyg"
+    common = {"cacheEnabled": "true", "days": days}
+
+    # --- tides: highs and lows for each day
+    q = urllib.parse.urlencode({**common, "days": min(days + 1, 17), "spotId": SURFLINE_SPOT_ID,
+                                "units[tideHeight]": "FT"})
+    tides = _safe_get(f"{base}/spots/forecasts/tides?{q}", headers)
+    n = 0
+    for t in _series(tides, "tides"):
+        kind = str(t.get("type", "")).upper()
+        if kind not in ("HIGH", "LOW") or "timestamp" not in t:
+            continue
+        dt = local_dt(t)
+        if dt.date() in days_out:
+            days_out[dt.date()].setdefault("tides", []).append((dt, kind, t.get("height")))
+            n += 1
+    if tides is not None and not n:
+        print(f"  tides: couldn't read format, keys={list(((tides or {}).get('data') or {}).keys())}", file=sys.stderr)
+
+    # --- Surfline's own hourly rating: best one in the morning window
+    q = urllib.parse.urlencode({**common, "intervalHours": 1, "spotId": SURFLINE_SPOT_ID})
+    rating = _safe_get(f"{base}/spots/forecasts/rating?{q}", headers)
+    n = 0
+    for r in _series(rating, "rating"):
+        if "timestamp" not in r:
+            continue
+        dt = local_dt(r)
+        info = r.get("rating") if isinstance(r.get("rating"), dict) else r
+        val, key = info.get("value"), info.get("key")
+        if dt.date() in days_out and in_window(dt) and val is not None:
+            day = days_out[dt.date()]
+            if val > day.get("rating_val", -1):
+                day["rating_val"], day["rating"] = val, _rating_word(key)
+            n += 1
+    if rating is not None and not n:
+        print(f"  rating: couldn't read format, keys={list(((rating or {}).get('data') or {}).keys())}", file=sys.stderr)
+
+    # --- forecaster notes for the region: headline + Day to watch star
+    q = urllib.parse.urlencode({**common, "subregionId": SURFLINE_SUBREGION_ID})
+    cond = _safe_get(f"{base}/regions/forecasts/conditions?{q}", headers)
+    n = 0
+    for c in _series(cond, "conditions"):
+        dte = None
+        if c.get("forecastDay"):
+            try:
+                dte = date.fromisoformat(str(c["forecastDay"])[:10])
+            except ValueError:
+                pass
+        if dte is None and "timestamp" in c:
+            dte = local_dt(c).date()
+        if dte not in days_out:
+            continue
+        day = days_out[dte]
+        day["star"] = bool(c.get("dayToWatch") or c.get("isDayToWatch") or c.get("highlight"))
+        head = c.get("headline") or (c.get("am") or {}).get("headline") or c.get("observation")
+        if head:
+            day["headline"] = str(head).strip()
+        n += 1
+    if cond is not None and not n:
+        print(f"  conditions: couldn't read format, keys={list(((cond or {}).get('data') or {}).keys())}", file=sys.stderr)
 
 
 # ----------------------------------------------------------------------------
@@ -322,8 +403,9 @@ def fmt_range(lo, hi, approx=False, plus=False):
 
 def rate_day(d, day):
     approx = day["source"] != "surfline"
-    good_hours = [w for w in day["winds"] if wind_is_good(w["mph"], w["deg"], w["type"])]
-    good_wind = len(good_hours) >= 2  # at least a couple of clean hours in the window
+    clean_hours = sorted({w["hour"] for w in day["winds"] if wind_is_good(w["mph"], w["deg"], w["type"])})
+    run = longest_run(clean_hours)          # longest stretch of clean hours in a row
+    good_wind = len(run) >= 2              # at least two clean hours back to back
     combo, pair = is_combo(day["swells"])
     big_enough = day["surf_max"] >= MIN_GOOD_FT
 
@@ -331,14 +413,16 @@ def rate_day(d, day):
         tier, emoji, word = "best", "🟠", "Best"
     elif big_enough and good_wind:
         tier, emoji, word = "good", "🟢", "Good"
+    elif big_enough:  # the size is there but the wind isn't: blue
+        tier, emoji, word = "other", "🔵", "Poor"
     else:
-        tier, emoji, word = "other", "⚪", ("Poor" if day["surf_max"] >= MIN_GOOD_FT else "")
+        tier, emoji, word = "other", "⚪", ""
 
     size = fmt_range(day["surf_min"], day["surf_max"], approx, day.get("plus", False))
-    clean = ""
-    if good_hours:
-        clean = " · " + _hours(min(w['hour'] for w in good_hours), max(w['hour'] for w in good_hours) + 1)
-    title = f"{emoji} {size} {word}".strip() + (" · combo" if combo else "") + (clean if tier != "other" else "")
+    clean = (" · " + _hours(run[0], run[-1] + 1)) if good_wind else ""
+    star = " ⭐" if day.get("star") else ""
+    title = (f"{emoji} {size} {word}".strip() + star + (" · combo" if combo else "")
+             + (clean if tier != "other" else ""))
     title = " ".join(title.split())
 
     # details for the event notes
@@ -350,11 +434,25 @@ def rate_day(d, day):
                                sorted(day["swells"], key=lambda s: -(s[0] or 0))[:3]) if day["swells"] else "Swells: –",
         "Early wind: " + (wind_label(am[0]["mph"], am[0]["deg"], am[0]["type"]) if am else "?"),
         f"Combo swell: {'yes' if combo else 'no'}",
+        *([f"Surfline rating (AM): {day['rating']}"] if day.get("rating") else []),
+        *([f"Tides: " + " · ".join(f"{k.title()} {h:.1f}ft {t.strftime('%-I:%M%p').lower()}"
+                                  for t, k, h in sorted(day['tides']) if h is not None)] if day.get("tides") else []),
+        *(["⭐ Surfline Day to watch"] if day.get("star") else []),
+        *([f"Forecaster: {day['headline']}"] if day.get("headline") else []),
         "Source: " + ("Surfline" if not approx else "Open-Meteo outlook (rough, firms up within ~6 days)"),
         f"Updated {datetime.now(TZ).strftime('%b %-d, %-I:%M')}{datetime.now(TZ).strftime('%p').lower()}",
         SURFLINE_URL,
     ]
     return {"date": d.isoformat(), "tier": tier, "title": title, "notes": "\n".join(lines)}
+
+
+def longest_run(hours):
+    best, cur = [], []
+    for h in hours:
+        cur = cur + [h] if cur and h == cur[-1] + 1 else [h]
+        if len(cur) > len(best):
+            best = cur
+    return best
 
 
 def _hours(a, b):
