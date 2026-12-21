@@ -4,7 +4,7 @@ Surf Calendar - builds a subscribable .ics feed of daily surf notes for Huntingt
 
   🟠 BEST   4ft+ with good wind AND a combo swell
   🟢 GOOD   4ft+ with good wind (offshore or light/glassy in the morning)
-  🔵 SIZE   4ft+ but poor wind
+  🔵 POOR   4ft+ but bad wind
   ⚪ other  everything else
 
 Days 1-6 come from Surfline (spot forecast, the same numbers you see in the app).
@@ -308,8 +308,27 @@ def add_surfline_extras(days_out, days, headers, local_dt):
         print(f"  rating: couldn't read format, keys={list(((rating or {}).get('data') or {}).keys())}", file=sys.stderr)
 
     # --- forecaster notes for the region: headline + Day to watch star
-    q = urllib.parse.urlencode({**common, "subregionId": SURFLINE_SUBREGION_ID})
-    cond = _safe_get(f"{base}/regions/forecasts/conditions?{q}", headers)
+    cond = None
+    for path in ("regions/forecasts/conditions", "spots/forecasts/conditions"):
+        for dd in (days, 10, 7, 5, 3):
+            for cache in (True, False):
+                params = {"subregionId": SURFLINE_SUBREGION_ID, "days": dd}
+                if path.startswith("spots"):
+                    params = {"spotId": SURFLINE_SPOT_ID, "days": dd}
+                if cache:
+                    params["cacheEnabled"] = "true"
+                try:
+                    cond = get_json(f"{base}/{path}?{urllib.parse.urlencode(params)}", headers=headers)
+                    print(f"  conditions: ok via {path} days={dd}")
+                    break
+                except Exception as e:
+                    last = e
+            if cond is not None:
+                break
+        if cond is not None:
+            break
+    if cond is None:
+        print(f"  (optional) forecaster notes unavailable: {last}", file=sys.stderr)
     n = 0
     for c in _series(cond, "conditions"):
         dte = None
