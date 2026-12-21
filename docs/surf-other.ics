@@ -9,8 +9,8 @@ REFRESH-INTERVAL;VALUE=DURATION:PT3H
 X-PUBLISHED-TTL:PT3H
 BEGIN:VEVENT
 UID:surf-hb-20261221@surfcal
-DTSTAMP:20261221T053741Z
-LAST-MODIFIED:20261221T053741Z
+DTSTAMP:20261221T054403Z
+LAST-MODIFIED:20261221T054403Z
 DTSTART;VALUE=DATE:20261221
 DTEND;VALUE=DATE:20261222
 SUMMARY:🔵 4–6ft+ Poor
@@ -19,7 +19,7 @@ DESCRIPTION:HB Pier North · Mon Dec 21\nSurf (5–11am): 4–6ft+ – Ches
  ind: onshore 12mph\nCombo swell: no\nSurfline rating (AM): Poor\nTides: Hi
  gh 6.2ft 6:03am · Low -0.9ft 1:38pm · High 3.5ft 8:01pm\nForecaster: Chu
  nky NW swell mix\, ripping NW winds. Looking pretty rugged for Orange Coun
- ty.\nSource: Surfline\nUpdated Dec 20\, 9:37pm\nhttps://www.surfline.com/s
+ ty.\nSource: Surfline\nUpdated Dec 20\, 9:44pm\nhttps://www.surfline.com/s
  urf-report/huntington-beach-pier-northside/5842041f4e65fad6a7708827
 URL:https://www.surfline.com/surf-report/huntington-beach-pier-northside/58
  42041f4e65fad6a7708827
@@ -27,8 +27,8 @@ TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:surf-hb-20261223@surfcal
-DTSTAMP:20261221T053741Z
-LAST-MODIFIED:20261221T053741Z
+DTSTAMP:20261221T054403Z
+LAST-MODIFIED:20261221T054403Z
 DTSTART;VALUE=DATE:20261223
 DTEND;VALUE=DATE:20261224
 SUMMARY:⚪ 2–3ft
@@ -38,7 +38,7 @@ DESCRIPTION:HB Pier North · Wed Dec 23\nSurf (5–11am): 2–3ft – Thigh
   1:19am · High 6.9ft 7:34am · Low -1.7ft 3:09pm · High 3.8ft 9:36pm\nFo
  recaster: Cleaner\, more approachable leftovers. Most size in the AM\, but
   will need to work around the tide.\nSource: Surfline\nUpdated Dec 20\, 9:
- 37pm\nhttps://www.surfline.com/surf-report/huntington-beach-pier-northside
+ 44pm\nhttps://www.surfline.com/surf-report/huntington-beach-pier-northside
  /5842041f4e65fad6a7708827
 URL:https://www.surfline.com/surf-report/huntington-beach-pier-northside/58
  42041f4e65fad6a7708827
@@ -46,8 +46,8 @@ TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:surf-hb-20261224@surfcal
-DTSTAMP:20261221T053741Z
-LAST-MODIFIED:20261221T053741Z
+DTSTAMP:20261221T054403Z
+LAST-MODIFIED:20261221T054403Z
 DTSTART;VALUE=DATE:20261224
 DTEND;VALUE=DATE:20261225
 SUMMARY:⚪ 1–2ft
@@ -55,7 +55,7 @@ DESCRIPTION:HB Pier North · Thu Dec 24\nSurf (5–11am): 1–2ft – Knee
  to thigh\nSwells: 1.0ft 7s W\, 0.6ft 11s W\, 0.5ft 20s W\nEarly wind: offs
  hore 3mph\nCombo swell: no\nSurfline rating (AM): Poor to fair\nTides: Low
   2.1ft 2:09am · High 7.0ft 8:21am · Low -1.8ft 3:55pm · High 3.9ft 10:2
- 3pm\nSource: Surfline\nUpdated Dec 20\, 9:37pm\nhttps://www.surfline.com/s
+ 3pm\nSource: Surfline\nUpdated Dec 20\, 9:44pm\nhttps://www.surfline.com/s
  urf-report/huntington-beach-pier-northside/5842041f4e65fad6a7708827
 URL:https://www.surfline.com/surf-report/huntington-beach-pier-northside/58
  42041f4e65fad6a7708827
@@ -63,8 +63,8 @@ TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:surf-hb-20261230@surfcal
-DTSTAMP:20261221T053741Z
-LAST-MODIFIED:20261221T053741Z
+DTSTAMP:20261221T054403Z
+LAST-MODIFIED:20261221T054403Z
 DTSTART;VALUE=DATE:20261230
 DTEND;VALUE=DATE:20261231
 SUMMARY:🔵 5–7ft Poor
@@ -72,7 +72,7 @@ DESCRIPTION:HB Pier North · Wed Dec 30\nSurf (5–11am): 5–7ft – Head
  to 2ft overhead\nSwells: 3.7ft 13s W\, 2.9ft 4s SSW\, 1.0ft 13s SW\nEarly 
  wind: cross-shore 8mph\nCombo swell: no\nSurfline rating (AM): Poor to fai
  r\nTides: High 4.7ft 2:36am · Low 1.7ft 9:12am · High 3.4ft 2:28pm · Lo
- w 1.2ft 8:37pm\nSource: Surfline\nUpdated Dec 20\, 9:37pm\nhttps://www.sur
+ w 1.2ft 8:37pm\nSource: Surfline\nUpdated Dec 20\, 9:44pm\nhttps://www.sur
  fline.com/surf-report/huntington-beach-pier-northside/5842041f4e65fad6a770
  8827
 URL:https://www.surfline.com/surf-report/huntington-beach-pier-northside/58
@@ -81,8 +81,8 @@ TRANSP:TRANSPARENT
 END:VEVENT
 BEGIN:VEVENT
 UID:surf-hb-20270103@surfcal
-DTSTAMP:20261221T053741Z
-LAST-MODIFIED:20261221T053741Z
+DTSTAMP:20261221T054403Z
+LAST-MODIFIED:20261221T054403Z
 DTSTART;VALUE=DATE:20270103
 DTEND;VALUE=DATE:20270104
 SUMMARY:🔵 5–7ft Poor
@@ -90,7 +90,7 @@ DESCRIPTION:HB Pier North · Sun Jan 3\nSurf (5–11am): 5–7ft – Head t
  o 2ft overhead\nSwells: 8.2ft 7s W\, 1.0ft 15s W\, 0.3ft 13s S\nEarly wind
  : onshore 17mph\nCombo swell: no\nSurfline rating (AM): Fair\nTides: High 
  5.5ft 5:47am · Low -0.2ft 1:29pm · High 3.2ft 8:02pm\nSource: Surfline\n
- Updated Dec 20\, 9:37pm\nhttps://www.surfline.com/surf-report/huntington-b
+ Updated Dec 20\, 9:44pm\nhttps://www.surfline.com/surf-report/huntington-b
  each-pier-northside/5842041f4e65fad6a7708827
 URL:https://www.surfline.com/surf-report/huntington-beach-pier-northside/58
  42041f4e65fad6a7708827
