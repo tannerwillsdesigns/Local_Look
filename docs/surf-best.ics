@@ -7,21 +7,4 @@ X-WR-CALNAME:🟠 Surf · Best
 X-WR-TIMEZONE:America/Los_Angeles
 REFRESH-INTERVAL;VALUE=DURATION:PT3H
 X-PUBLISHED-TTL:PT3H
-BEGIN:VEVENT
-UID:surf-hb-20270102@surfcal
-DTSTAMP:20261225T011855Z
-LAST-MODIFIED:20261225T011855Z
-DTSTART;VALUE=DATE:20270102
-DTEND;VALUE=DATE:20270103
-SUMMARY:🟠 8–12ft Best · combo · clean 7am–noon
-DESCRIPTION:HB Pier North · Sat Jan 2\nSurf (5–11am): 8–12ft – 2x ov
- erhead\nSwells: 6.0ft 16s W\, 2.2ft 14s SW\nEarly wind: cross-shore 11mph\
- nCombo swell: yes\nSurfline rating (AM): Fair\nTides: High 5.3ft 5:04am ·
-  Low 0.1ft 12:47pm · High 3.1ft 7:12pm · Low 2.4ft 11:21pm\nSource: Surf
- line\nUpdated Dec 24\, 5:18pm\nhttps://www.surfline.com/surf-report/huntin
- gton-beach-pier-northside/5842041f4e65fad6a7708827
-URL:https://www.surfline.com/surf-report/huntington-beach-pier-northside/58
- 42041f4e65fad6a7708827
-TRANSP:TRANSPARENT
-END:VEVENT
 END:VCALENDAR
